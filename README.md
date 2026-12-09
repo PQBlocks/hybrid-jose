@@ -3,6 +3,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/pqblocks-jose.svg)](https://pypi.org/project/pqblocks-jose/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python Versions](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](https://pypi.org/project/pqblocks-jose/)
+[![Docs](https://img.shields.io/badge/docs-pqblocks.github.io-059669.svg)](https://pqblocks.github.io/packages/jose/)
 
 Post-quantum hybrid JOSE (Javascript Object Signing and Encryption) library providing hybrid JWS (JSON Web Signature) and hybrid JWE (JSON Web Encryption) tokens.
 
@@ -29,6 +30,8 @@ Post-quantum hybrid JOSE (Javascript Object Signing and Encryption) library prov
 ```bash
 pip install pqblocks-jose
 ```
+
+Package & documentation: [PyPI (`pqblocks-jose`)](https://pypi.org/project/pqblocks-jose/) · [PQBlocks Docs](https://pqblocks.github.io/packages/jose/)
 
 ### System Dependencies
 
