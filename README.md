@@ -91,6 +91,52 @@ print(f"JWE decrypted matches: {decryption.plaintext == plaintext}")
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart TD
+    Caller["Python API (__init__.py) / CLI (cli.py)"] --> PolicyGate["policy.py (Policy & PolicyValidator: HKDF-SHA256, max_token_bytes=8192)"]
+    Caller --> Keypair["keypair.py (generate_keypair, public_from_private)"]
+    Caller --> JWS["reference/jws.py (sign_jws, verify_jws_with_key -> JWSResult)"]
+    Caller --> JWE["reference/jwe.py (encrypt_jwe, decrypt_jwe -> JWEResult)"]
+
+    JWS -->|"Ed25519 + ML-DSA-65 (3309B)"| PQMod["pq.py (pyca/cryptography mldsa, mlkem, x25519)"]
+    JWE -->|"X25519 + ML-KEM-768 + xwing_combiner (SHA3-256)"| PQMod
+    JWE -->|"HKDF-SHA256 + A256GCM (AESGCM)"| Crypto["pyca/cryptography AESGCM / HKDF"]
+    Keypair --> PQMod
+    Backends["backends/ & optimized/ (LibOQSBackend, OpenSSLBackend)"] -.->|"Optional backend adapters"| JWS
+```
+
+```mermaid
+sequenceDiagram
+    participant App as "Application"
+    participant API as "__init__.py & policy.py"
+    participant JWE as "reference/jwe.py"
+    participant PQ as "pq.py (X25519 + ML-KEM-768)"
+
+    App->>API: "encrypt_jwe(plaintext, policy, public_key)"
+    API->>API: "Validate Policy (kdf='HKDF-SHA256', version in (1, 2))"
+    API->>JWE: "_ref_encrypt_jwe(plaintext, header, policy, public_key)"
+    JWE->>PQ: "hybrid_encapsulate(pk_x, pk_m)"
+    PQ->>PQ: "Ephemeral X25519 + ML-KEM-768 encapsulate + xwing_combiner()"
+    PQ-->>JWE: "(shared_secret, ct_X, ct_M)"
+    JWE->>JWE: "HKDF-SHA256 -> 32B CEK, AES-256-GCM encrypt with 12B IV"
+    JWE-->>App: "JWEResult (5-part compact token, <= policy.max_token_bytes)"
+
+    App->>API: "decrypt_jwe(token, policy, private_key)"
+    alt "public_key passed instead of private_key"
+        API-->>App: "Raise InvalidTokenError (asymmetric enforcement)"
+    else "private_key provided"
+        API->>JWE: "_ref_decrypt_jwe(token, policy, private_key)"
+        JWE->>PQ: "hybrid_decapsulate(sk_x, seed_m, ct_x, ct_m)"
+        PQ-->>JWE: "shared_secret"
+        JWE->>JWE: "HKDF-SHA256 -> CEK, verify GCM tag & decrypt"
+        JWE-->>App: "JWEResult(plaintext)"
+    end
+```
+
+---
+
 ## CLI Usage
 
 The package installs the `pqblocks-jose` command-line tool:
